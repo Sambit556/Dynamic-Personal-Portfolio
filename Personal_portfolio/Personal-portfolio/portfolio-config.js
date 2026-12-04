@@ -113,6 +113,9 @@ window.PORTFOLIO_CONFIG = {
 
   /* --------------------------------------------------------------------------
    * NAVIGATION TABS (set visible: false to hide any tab)
+   * To add a new tab (e.g. Blog):
+   *   1. Add { id: 'blog', label: 'Blog', visible: true } below.
+   *   2. Add a matching `blog: { title: 'Blog', items: [ ... ] }` section!
    * ------------------------------------------------------------------------ */
   navigation: [
     { id: 'about', label: 'About Me', visible: true },
@@ -132,9 +135,9 @@ window.PORTFOLIO_CONFIG = {
       'I turn complex requirements into clean, user-friendly products—combining responsive UI design with solid backend architecture, database modeling, authentication, and API integrations using the MERN stack, Java, and Redis.',
     ],
     stats: [
-      { value: '9+', label: 'Projects & Engagements' },
+      { value: '10+', label: 'Projects & Engagements' },
       { value: '6', label: 'Certifications' },
-      { value: 'MERN & Java', label: 'Core Stack' },
+      { value: 'MERN, Cloud, IOT', label: 'Core Stack' },
       { value: 'Bengaluru', label: 'Based in India' },
     ],
     servicesTitle: "What I'm Doing",

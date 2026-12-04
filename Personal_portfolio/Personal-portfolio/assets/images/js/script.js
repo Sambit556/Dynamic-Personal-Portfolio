@@ -11,6 +11,34 @@ function esc(value) {
     .replace(/'/g, '&#39;');
 }
 
+function safeUrl(url, allowMailto = true) {
+  const raw = String(url ?? '').trim();
+  if (!raw) return '#';
+  if (/^(\.\/|\/|#)/.test(raw)) return raw;
+  try {
+    const parsed = new URL(raw, window.location.origin);
+    const allowed = allowMailto
+      ? ['https:', 'http:', 'mailto:', 'tel:']
+      : ['https:', 'http:'];
+    return allowed.includes(parsed.protocol) ? parsed.href : '#';
+  } catch {
+    return '#';
+  }
+}
+
+function safeEmbedUrl(url) {
+  const raw = String(url ?? '').trim();
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol === 'https:' && parsed.hostname === 'www.google.com') {
+      return parsed.href;
+    }
+  } catch {
+    // invalid URL
+  }
+  return '';
+}
+
 /*-----------------------------------*\
   #CONTENT PROTECTION & SECURITY
 \*-----------------------------------*/
@@ -166,11 +194,12 @@ function esc(value) {
 })();
 
 /*-----------------------------------*\
-  #RENDER NAVBAR
+  #RENDER NAVBAR & DYNAMIC PAGES
 \*-----------------------------------*/
 
-(function renderNavbar() {
+(function renderNavbarAndPages() {
   const navList = document.querySelector('[data-nav-list]');
+  const pagesRoot = document.querySelector('[data-pages-root]');
   const items = (CONFIG.navigation || []).filter((item) => item.visible !== false);
   if (!navList || items.length === 0) return;
 
@@ -184,6 +213,15 @@ function esc(value) {
       </li>`
     )
     .join('');
+
+  if (pagesRoot) {
+    pagesRoot.innerHTML = items
+      .map(
+        (item, idx) =>
+          `<article class="${esc(item.id)}${idx === 0 ? ' active' : ''}" data-page="${esc(item.id)}"></article>`
+      )
+      .join('');
+  }
 })();
 
 /*-----------------------------------*\
@@ -452,15 +490,17 @@ function esc(value) {
   const c = CONFIG.contact;
   if (!container || !c) return;
 
-  const mapHtml = c.showMap
+  const safeMapUrl = c.showMap ? safeEmbedUrl(c.mapEmbedUrl) : '';
+  const mapHtml = safeMapUrl
     ? `<section class="mapbox" data-mapbox>
          <figure>
            <iframe
              title="Location Map"
-             src="${esc(c.mapEmbedUrl)}"
+             src="${esc(safeMapUrl)}"
              width="400"
              height="300"
              loading="lazy"
+             sandbox="allow-scripts allow-same-origin"
              referrerpolicy="no-referrer-when-downgrade"></iframe>
          </figure>
        </section>`
@@ -477,7 +517,7 @@ function esc(value) {
     <section class="direct-contact-bar">
       <div class="direct-email-info">
         <span class="direct-label">Direct Email</span>
-        <a href="mailto:${esc(email)}" class="direct-email-link">${esc(email)}</a>
+        <a href="${esc(safeUrl(`mailto:${email}`))}" class="direct-email-link">${esc(email)}</a>
       </div>
       <button type="button" class="copy-email-btn" data-copy-email="${esc(email)}">
         <ion-icon name="copy-outline"></ion-icon>
@@ -487,12 +527,13 @@ function esc(value) {
     <section class="contact-form">
       <h3 class="h3 form-title">${esc(c.formTitle)}</h3>
       <form class="form" id="form" data-form novalidate>
+        <input type="checkbox" name="botcheck" tabindex="-1" autocomplete="off" style="display:none" aria-hidden="true">
         <div class="input-wrapper">
-          <input type="text" name="name" class="form-input" placeholder="${esc(ph.name || 'Your Full Name')}" required data-form-input>
-          <input type="email" name="email" class="form-input" placeholder="${esc(ph.email || 'Your Email Address')}" required data-form-input>
+          <input type="text" name="name" class="form-input" maxlength="100" placeholder="${esc(ph.name || 'Your Full Name')}" required data-form-input>
+          <input type="email" name="email" class="form-input" maxlength="120" placeholder="${esc(ph.email || 'Your Email Address')}" required data-form-input>
         </div>
-        <input type="text" name="subject" class="form-input subject-input" placeholder="${esc(ph.subject || 'Subject')}" required data-form-input>
-        <textarea name="message" class="form-input" placeholder="${esc(ph.message || 'Write your message here...')}" required data-form-input></textarea>
+        <input type="text" name="subject" class="form-input subject-input" maxlength="140" placeholder="${esc(ph.subject || 'Subject')}" required data-form-input>
+        <textarea name="message" class="form-input" maxlength="2000" placeholder="${esc(ph.message || 'Write your message here...')}" required data-form-input></textarea>
         <div class="form-actions">
           <button class="form-btn" type="submit" disabled data-form-btn>
             <ion-icon name="paper-plane"></ion-icon>
@@ -502,6 +543,97 @@ function esc(value) {
         <div class="form-status" data-form-status hidden></div>
       </form>
     </section>`;
+})();
+
+/*-----------------------------------*\
+  #RENDER ANY CUSTOM SECTIONS (e.g. blog, awards, talks)
+\*-----------------------------------*/
+
+(function renderCustomSections() {
+  const builtIn = new Set(['about', 'experience', 'portfolio', 'achievements', 'contact']);
+  const items = (CONFIG.navigation || []).filter(
+    (item) => item.visible !== false && !builtIn.has(item.id)
+  );
+
+  items.forEach((navItem) => {
+    const container = document.querySelector(`[data-page="${navItem.id}"]`);
+    if (!container) return;
+
+    const section = CONFIG[navItem.id] || {};
+    const title = section.title || navItem.label || navItem.id;
+
+    const paragraphsHtml = (section.paragraphs || [])
+      .map((text) => `<p>${esc(text)}</p>`)
+      .join('');
+
+    const cardsHtml = (section.items || [])
+      .map((card) => {
+        const imgHtml = card.image
+          ? `<figure class="achievement-banner-box">
+               <img src="${esc(card.image)}" alt="${esc(card.title || title)}" loading="lazy">
+             </figure>`
+          : '';
+
+        const metaParts = [];
+        if (card.category) metaParts.push(`<p class="achievement-category">${esc(card.category)}</p>`);
+        if (card.category && card.date) metaParts.push('<span class="dot"></span>');
+        if (card.date) metaParts.push(`<time datetime="${esc(card.datetime || '')}">${esc(card.date)}</time>`);
+
+        const descHtml = card.description
+          ? `<p class="achievement-desc">${esc(card.description)}</p>`
+          : '';
+
+        const inner = `
+          ${imgHtml}
+          <div class="achievement-content">
+            ${metaParts.length ? `<div class="achievement-meta">${metaParts.join('')}</div>` : ''}
+            <h3 class="h3 achievement-item-title">${esc(card.title || '')}</h3>
+            ${descHtml}
+          </div>`;
+
+        if (card.url) {
+          return `
+            <li class="achievement-item">
+              <a href="${esc(safeUrl(card.url, false))}" target="_blank" rel="noopener noreferrer" class="achievement-card">
+                ${inner}
+              </a>
+            </li>`;
+        }
+
+        return `
+          <li class="achievement-item">
+            <button type="button" class="achievement-card" ${card.image ? 'data-cert-item' : ''}>
+              ${inner}
+            </button>
+          </li>`;
+      })
+      .join('');
+
+    const timelineHtml = (section.timeline || []).length
+      ? `<section class="timeline">
+           <ol class="timeline-list">
+             ${section.timeline
+               .map(
+                 (t) => `
+                 <li class="timeline-item">
+                   <h4 class="h4 timeline-item-title">${esc(t.title)}</h4>
+                   ${t.period ? `<span>${esc(t.period)}</span>` : ''}
+                   ${t.description ? `<p class="timeline-text">${esc(t.description)}</p>` : ''}
+                 </li>`
+               )
+               .join('')}
+           </ol>
+         </section>`
+      : '';
+
+    container.innerHTML = `
+      <header>
+        <h2 class="h2 article-title">${esc(title)}</h2>
+      </header>
+      ${paragraphsHtml ? `<section class="about-text">${paragraphsHtml}</section>` : ''}
+      ${cardsHtml ? `<section class="achievements-posts"><ul class="achievements-posts-list">${cardsHtml}</ul></section>` : ''}
+      ${timelineHtml}`;
+  });
 })();
 
 /*-----------------------------------*\
@@ -549,7 +681,13 @@ function activatePage(targetPage, updateHash = true) {
     history.replaceState(null, '', `#${targetPage}`);
   }
 
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (window.scrollY > 20) {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  if (window.updateTimelineDots) {
+    requestAnimationFrame(window.updateTimelineDots);
+  }
 }
 
 navigationLinks.forEach((link) => {
@@ -651,7 +789,12 @@ testimonialItems.forEach((item) => {
     if (modalTitle && title) modalTitle.textContent = title.textContent.trim();
     if (modalRole) modalRole.textContent = item.dataset.testimonialsRole || '';
     if (modalDate) modalDate.textContent = item.dataset.testimonialsDate || '';
-    if (modalText && text) modalText.innerHTML = text.innerHTML;
+    if (modalText && text) {
+      modalText.textContent = '';
+      const p = document.createElement('p');
+      p.textContent = text.textContent.trim();
+      modalText.appendChild(p);
+    }
 
     toggleTestimonialModal();
   });
@@ -729,9 +872,24 @@ formInputs.forEach((input) => {
 });
 
 if (form) {
+  let lastSubmitAt = 0;
+
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (!form.checkValidity()) return;
+
+    const botcheck = form.elements.botcheck;
+    if (botcheck && botcheck.checked) return;
+
+    const now = Date.now();
+    if (now - lastSubmitAt < 15000) {
+      if (formStatus) {
+        formStatus.hidden = false;
+        formStatus.classList.add('error');
+        formStatus.textContent = 'Please wait a few seconds before sending another message.';
+      }
+      return;
+    }
 
     const accessKey =
       (CONFIG.contact && CONFIG.contact.web3formsAccessKey) ||
@@ -758,7 +916,8 @@ if (form) {
 
       const data = await response.json();
 
-      if (response.ok) {
+      if (response.ok && data.success !== false) {
+        lastSubmitAt = Date.now();
         if (formStatus) {
           formStatus.hidden = false;
           formStatus.classList.remove('error');
@@ -1027,6 +1186,8 @@ if (copyEmailBtn) {
 
     const cols = Math.ceil(width / stepX) + 3;
     const rows = Math.ceil(height / stepY) + 3;
+    const centerX = width * 0.5;
+    const centerY = height * 0.5;
 
     for (let row = -1; row < rows; row++) {
       for (let col = -1; col < cols; col++) {
@@ -1044,6 +1205,7 @@ if (copyEmailBtn) {
           radius,
           depth: 0.45 + Math.random() * 0.55,
           phase: (baseX * 0.006 + baseY * 0.006) + Math.random() * 0.6,
+          distCenter: Math.hypot(baseX - centerX, baseY - centerY),
           selected: Math.random() < 0.06,
         });
       }
@@ -1128,8 +1290,10 @@ if (copyEmailBtn) {
     const repulsionStrength = bg.repulsionStrength ?? 14;
     const orbitSpeed = bg.orbitSpeed ?? 0.95;
     const orbitBaseR = bg.orbitRadius ?? 3.2;
-    const centerX = width * 0.5;
-    const centerY = height * 0.5;
+
+    // Collect glowing hexagons separately so base grid renders in 1 batched stroke call
+    const glowingHexes = [];
+    ctx.beginPath();
 
     for (let i = 0; i < hexagons.length; i++) {
       const hex = hexagons[i];
@@ -1165,31 +1329,44 @@ if (copyEmailBtn) {
       hex.x += hex.vx;
       hex.y += hex.vy;
 
-      const distCenter = Math.hypot(hex.baseX - centerX, hex.baseY - centerY);
-      const ripple = 0.5 + 0.5 * Math.sin(distCenter * 0.016 - time * 1.5);
+      const ripple = 0.5 + 0.5 * Math.sin(hex.distCenter * 0.016 - time * 1.5);
       const selectedGlow = hex.selected ? 0.12 + ripple * 0.22 : 0;
       const glow = Math.min(1, proximity * 0.95 + selectedGlow);
-
       const scale = 0.92 + ripple * 0.05 - proximity * 0.08;
-      drawHexagon(hex.x, hex.y, hex.radius * scale);
+      const r = hex.radius * scale;
 
-      if (glow > 0.24) {
-        ctx.shadowColor = `rgba(${glowRgb}, 0.7)`;
-        ctx.shadowBlur = 8 + glow * 10;
-        ctx.fillStyle = `rgba(${glowRgb}, ${(0.04 + glow * 0.11).toFixed(3)})`;
-        ctx.strokeStyle = `rgba(${glowRgb}, ${(0.18 + glow * 0.52).toFixed(3)})`;
-        ctx.lineWidth = 0.9 + glow * 0.55;
-        ctx.fill();
-        ctx.stroke();
-        ctx.shadowBlur = 0;
+      if (glow > 0.16) {
+        glowingHexes.push({ x: hex.x, y: hex.y, r, glow });
       } else {
-        const strokeAlpha = 0.03 + ripple * 0.045 + glow * 0.18;
-        ctx.strokeStyle = glow > 0.08
-          ? `rgba(${glowRgb}, ${strokeAlpha.toFixed(3)})`
-          : `rgba(148, 163, 184, ${strokeAlpha.toFixed(3)})`;
-        ctx.lineWidth = 0.75;
+        ctx.moveTo(hex.x + r * HEX_COS[0], hex.y + r * HEX_SIN[0]);
+        for (let k = 1; k < 6; k++) {
+          ctx.lineTo(hex.x + r * HEX_COS[k], hex.y + r * HEX_SIN[k]);
+        }
+        ctx.closePath();
+      }
+    }
+
+    // Single fast batched stroke for all base hexagons
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.055)';
+    ctx.lineWidth = 0.75;
+    ctx.stroke();
+
+    // Draw glowing hexagons with lightweight dual-stroke halo (no expensive shadowBlur)
+    for (let i = 0; i < glowingHexes.length; i++) {
+      const g = glowingHexes[i];
+      drawHexagon(g.x, g.y, g.r);
+      ctx.fillStyle = `rgba(${glowRgb}, ${(0.03 + g.glow * 0.1).toFixed(3)})`;
+      ctx.fill();
+
+      if (g.glow > 0.35) {
+        ctx.strokeStyle = `rgba(${glowRgb}, ${(g.glow * 0.18).toFixed(3)})`;
+        ctx.lineWidth = 3.2;
         ctx.stroke();
       }
+
+      ctx.strokeStyle = `rgba(${glowRgb}, ${(0.14 + g.glow * 0.52).toFixed(3)})`;
+      ctx.lineWidth = 0.85 + g.glow * 0.5;
+      ctx.stroke();
     }
 
     for (let i = 0; i < particles.length; i++) {
@@ -1249,4 +1426,68 @@ if (copyEmailBtn) {
 
   resize();
   renderFrame();
+})();
+
+
+/*-----------------------------------*\
+  #EXPERIENCE TIMELINE SCROLL DOTS
+\*-----------------------------------*/
+
+(function initTimelineScrollDots() {
+  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (prefersReducedMotion) return;
+
+  let rafPending = false;
+
+  function updateTimelineDots() {
+    rafPending = false;
+    const lists = document.querySelectorAll('article.active .timeline-list');
+    if (lists.length === 0) return;
+
+    const vh = window.innerHeight || 800;
+    const focusLine = vh * 0.44;
+
+    lists.forEach((list) => {
+      const listRect = list.getBoundingClientRect();
+      const rawProgress = (focusLine - listRect.top) / Math.max(1, listRect.height);
+      const trackPct = Math.max(0, Math.min(100, rawProgress * 100));
+      list.style.setProperty('--track-progress', `${trackPct.toFixed(1)}%`);
+
+      const items = list.querySelectorAll('.timeline-item');
+      let closestItem = null;
+      let closestDist = Infinity;
+
+      items.forEach((item) => {
+        const rect = item.getBoundingClientRect();
+        const maxTravel = Math.max(12, Math.min(rect.height - 16, 46));
+
+        // 0 when item enters bottom, 1 as it passes upper-middle of viewport
+        const itemProgress = Math.max(0, Math.min(1, (vh * 0.78 - rect.top) / (vh * 0.55)));
+        const dotY = itemProgress * maxTravel;
+        item.style.setProperty('--dot-y', `${dotY.toFixed(1)}px`);
+
+        const dist = Math.abs(rect.top + rect.height * 0.3 - focusLine);
+        if (dist < closestDist && rect.bottom > 40 && rect.top < vh - 40) {
+          closestDist = dist;
+          closestItem = item;
+        }
+      });
+
+      items.forEach((item) => {
+        item.classList.toggle('is-active', item === closestItem);
+      });
+    });
+  }
+
+  function scheduleUpdate() {
+    if (!rafPending) {
+      rafPending = true;
+      requestAnimationFrame(updateTimelineDots);
+    }
+  }
+
+  window.updateTimelineDots = updateTimelineDots;
+  window.addEventListener('scroll', scheduleUpdate, { passive: true });
+  window.addEventListener('resize', scheduleUpdate, { passive: true });
+  scheduleUpdate();
 })();

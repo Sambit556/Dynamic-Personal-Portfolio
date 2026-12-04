@@ -234,6 +234,7 @@ input, textarea {
   z-index: 0;
   pointer-events: none;
   display: block;
+  transform: translateZ(0);
 }
 
 /*-----------------------------------*\
@@ -254,9 +255,7 @@ input, textarea {
 
 .sidebar,
 article {
-  background: rgba(19, 22, 31, 0.86);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: rgba(19, 22, 31, 0.94);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   padding: 22px;
@@ -265,11 +264,12 @@ article {
 
 article {
   display: none;
+  contain: layout style;
 }
 
 article.active {
   display: block;
-  animation: fadeUp 0.35s var(--transition-smooth) both;
+  animation: fadeUp 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes fadeUp {
@@ -974,6 +974,18 @@ article.active {
   border-left: 2px solid var(--border-subtle);
 }
 
+.timeline-list::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -2px;
+  width: 2px;
+  height: var(--track-progress, 0%);
+  background: linear-gradient(180deg, rgba(255, 219, 112, 0.25), var(--accent));
+  border-radius: 99px;
+  pointer-events: none;
+}
+
 .timeline-item {
   position: relative;
   margin-bottom: 22px;
@@ -994,6 +1006,16 @@ article.active {
   background: var(--accent);
   border: 3px solid var(--bg-surface);
   box-shadow: 0 0 0 2px rgba(255, 219, 112, 0.3);
+  transform: translate3d(0, var(--dot-y, 0px), 0) scale(var(--dot-scale, 1));
+  will-change: transform;
+  transition: box-shadow 0.25s ease;
+}
+
+.timeline-item.is-active::before {
+  --dot-scale: 1.22;
+  box-shadow:
+    0 0 0 4px rgba(255, 219, 112, 0.22),
+    0 0 14px rgba(255, 219, 112, 0.72);
 }
 
 .timeline-item-title {
@@ -1276,6 +1298,13 @@ article.active {
 .achievement-item-title {
   font-size: 16px;
   line-height: 1.4;
+}
+
+.achievement-desc {
+  margin-top: 8px;
+  font-size: 13.5px;
+  color: var(--text-muted);
+  line-height: 1.5;
 }
 
 .cert-modal-img-box {
@@ -1643,6 +1672,7 @@ textarea.form-input {
     flex-shrink: 0;
     max-height: none;
     overflow: visible;
+    transform: translateZ(0);
   }
 
   .sidebar-info {
