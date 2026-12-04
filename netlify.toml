@@ -1,0 +1,7 @@
+[build]
+  publish = "Personal_portfolio/Personal-portfolio"
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
