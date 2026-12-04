@@ -61,7 +61,7 @@ window.PORTFOLIO_CONFIG = {
     firstName: 'Sambit Kumar',
     lastName: 'Bhuyan',
     role: 'Full-Stack Developer',
-    avatar: './assets/images/Clear_My photo_final (2).png',
+    avatar: './assets/images/Clear_My photo_final (2).svg',
     availability: {
       show: true,
       text: 'Available for opportunities',
