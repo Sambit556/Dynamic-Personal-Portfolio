@@ -10,7 +10,7 @@ window.PORTFOLIO_CONFIG = {
   meta: {
     title: 'Sambit Portfolio',
     description:
-      'Sambit Kumar Bhuyan — Full-Stack Developer specializing in MERN, Java, REST APIs, Redis, and scalable web applications.',
+      'Sambit Kumar Bhuyan — Software Engineer experience in building scalable backend systems, full-stack applications, cloud solutions, and Industrial IoT platforms using Node.js, Python, AWS, Azure, and modern AI/ML technologies.',
     favicon: './assets/images/logo.svg?v=2',
   },
 
@@ -82,13 +82,13 @@ window.PORTFOLIO_CONFIG = {
       },
       {
         label: 'Birthday',
-        value: 'Dec 22, 2002',
+        value: '22nd December, 2002',
         datetime: '2002-12-22',
         icon: 'calendar-outline',
       },
       {
         label: 'Location',
-        value: 'BTM Layout, Bengaluru, India',
+        value: 'Bengaluru, India',
         icon: 'location-outline',
       },
     ],
@@ -131,39 +131,38 @@ window.PORTFOLIO_CONFIG = {
   about: {
     title: 'About Me',
     paragraphs: [
-      "I'm a creative, problem-solving Full-Stack Software Engineer from India, focused on building fast, intuitive, and reliable web applications across both front-end and back-end systems.",
-      'I turn complex requirements into clean, user-friendly products—combining responsive UI design with solid backend architecture, database modeling, authentication, and API integrations using the MERN stack, Java, and Redis.',
+      "Results-driven Software Engineer specializing in architecting and developing scalable, high-performance backend systems, enterprise-grade applications, and end-to-end full-stack solutions using Node.js, Python, React, and modern database technologies.",
+      "Proficient in cloud engineering (AWS & Azure), microservices architecture, Industrial & Medical IoT, distributed systems, and AI/LLM integrations, with a strong emphasis on system reliability, performance optimization, security, and delivering business-critical software solutions.",
     ],
     stats: [
-      { value: '10+', label: 'Projects & Engagements' },
-      { value: '6', label: 'Certifications' },
-      { value: 'MERN, Cloud, IOT', label: 'Core Stack' },
-      { value: 'Bengaluru', label: 'Based in India' },
+      { value: '27+', label: 'Projects & Engagements' },
+      // { value: '6', label: 'Certifications' },
+      { value: ' IOT, Cloud, MERN', label: 'Core Stack' },
+      { value: 'Bengaluru, India', label: 'Based in' },
     ],
     servicesTitle: "What I'm Doing",
     services: [
       {
         title: 'Front-End Development',
         description:
-          'Building responsive, accessible, and modern user interfaces with clean layouts and smooth interactions.',
+          'Building responsive, scalable, and intuitive user interfaces with React, modern JavaScript, and a focus on performance and user experience.',
         icon: './assets/images/icon-design.svg',
       },
       {
         title: 'Back-End & API Engineering',
-        description:
-          'Designing REST APIs, database schemas, authentication, authorization, and caching with Node.js, MongoDB & Redis.',
+        description: 'Designing scalable backend architectures, robust APIs, efficient data models, secure authentication, authorization, and high-performance systems.',
         icon: './assets/images/icon-dev.svg',
       },
       {
-        title: 'Java Development',
+        title: 'Cloud & IoT Solutions',
         description:
-          'Developing structured object-oriented applications, backend logic, and algorithmic problem-solving solutions.',
+          'Engineering cloud-native applications and Industrial IoT solutions using AWS, Azure, MQTT, real-time data processing, and distributed system architectures.',
         icon: './assets/images/java.png',
       },
       {
-        title: 'Freelancing & UX Consulting',
+        title: 'Freelancing & Technical Consulting',
         description:
-          'Delivering product reviews, usability testing, and technical consulting for international teams and platforms.',
+          'Collaborating with international clients and teams to deliver software solutions, conduct technical assessments, improve product usability, and provide engineering consulting.',
         icon: './assets/images/freer.png',
       },
     ],

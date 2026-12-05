@@ -1127,6 +1127,27 @@ if (copyEmailBtn) {
   });
 }
 
+const resumeBtn = document.querySelector('.btn-resume');
+if (resumeBtn) {
+  let resumeTimer = null;
+  resumeBtn.addEventListener('click', () => {
+    const label = resumeBtn.querySelector('span');
+    const icon = resumeBtn.querySelector('ion-icon');
+    const originalText = label ? label.textContent : 'Download Resume';
+
+    resumeBtn.classList.add('downloaded');
+    if (icon) icon.setAttribute('name', 'checkmark-circle-outline');
+    if (label) label.textContent = 'Downloaded!';
+
+    if (resumeTimer) clearTimeout(resumeTimer);
+    resumeTimer = setTimeout(() => {
+      resumeBtn.classList.remove('downloaded');
+      if (icon) icon.setAttribute('name', 'download-outline');
+      if (label) label.textContent = originalText;
+    }, 1800);
+  });
+}
+
 /*-----------------------------------*\
   #INTERACTIVE HEXAGON PARTICLE GRID
 \*-----------------------------------*/
@@ -1441,41 +1462,68 @@ if (copyEmailBtn) {
 
   function updateTimelineDots() {
     rafPending = false;
-    const lists = document.querySelectorAll('article.active .timeline-list');
-    if (lists.length === 0) return;
+    const sections = Array.from(document.querySelectorAll('article.active .timeline'));
+    if (sections.length === 0) return;
 
     const vh = window.innerHeight || 800;
     const focusLine = vh * 0.44;
 
-    lists.forEach((list) => {
-      const listRect = list.getBoundingClientRect();
-      const rawProgress = (focusLine - listRect.top) / Math.max(1, listRect.height);
-      const trackPct = Math.max(0, Math.min(100, rawProgress * 100));
-      list.style.setProperty('--track-progress', `${trackPct.toFixed(1)}%`);
+    // 1. Find the single active timeline item across all sections
+    const allItems = [];
+    let activeItem = null;
+    let closestDist = Infinity;
 
-      const items = list.querySelectorAll('.timeline-item');
-      let closestItem = null;
-      let closestDist = Infinity;
-
-      items.forEach((item) => {
+    sections.forEach((sec) => {
+      sec.querySelectorAll('.timeline-item').forEach((item) => {
+        allItems.push({ item, sec });
         const rect = item.getBoundingClientRect();
-        const maxTravel = Math.max(12, Math.min(rect.height - 16, 46));
-
-        // 0 when item enters bottom, 1 as it passes upper-middle of viewport
-        const itemProgress = Math.max(0, Math.min(1, (vh * 0.78 - rect.top) / (vh * 0.55)));
-        const dotY = itemProgress * maxTravel;
-        item.style.setProperty('--dot-y', `${dotY.toFixed(1)}px`);
-
         const dist = Math.abs(rect.top + rect.height * 0.3 - focusLine);
         if (dist < closestDist && rect.bottom > 40 && rect.top < vh - 40) {
           closestDist = dist;
-          closestItem = item;
+          activeItem = item;
         }
       });
+    });
 
-      items.forEach((item) => {
-        item.classList.toggle('is-active', item === closestItem);
-      });
+    // 2. Determine the single active section (moves from Work -> Education on scroll)
+    let activeSectionIndex = 0;
+    sections.forEach((sec, idx) => {
+      const titleEl = sec.querySelector('.title-wrapper');
+      if (titleEl && titleEl.getBoundingClientRect().top <= focusLine + 40) {
+        activeSectionIndex = idx;
+      }
+      if (activeItem && sec.contains(activeItem)) {
+        activeSectionIndex = idx;
+      }
+    });
+
+    // 3. Highlight only the active item's fixed dot in place
+    allItems.forEach(({ item }) => {
+      item.classList.toggle('is-active', item === activeItem);
+    });
+
+    // 4. Glow only the active section's icon and connect it seamlessly to its line below
+    sections.forEach((sec, idx) => {
+      const iconBox = sec.querySelector('.icon-box');
+      const list = sec.querySelector('.timeline-list');
+      const isCurrent = idx === activeSectionIndex;
+
+      if (iconBox) {
+        iconBox.classList.toggle('is-active', isCurrent);
+      }
+
+      if (list) {
+        if (idx < activeSectionIndex) {
+          list.style.setProperty('--track-progress', '100%');
+        } else if (isCurrent) {
+          const listRect = list.getBoundingClientRect();
+          const rawProgress = (focusLine - listRect.top) / Math.max(1, listRect.height);
+          const trackPct = Math.max(0, Math.min(100, rawProgress * 100));
+          list.style.setProperty('--track-progress', `${trackPct.toFixed(1)}%`);
+        } else {
+          list.style.setProperty('--track-progress', '0%');
+        }
+      }
     });
   }
 

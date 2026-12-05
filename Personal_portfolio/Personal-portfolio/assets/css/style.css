@@ -948,6 +948,8 @@ article.active {
 }
 
 .btn-resume {
+  position: relative;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -958,12 +960,48 @@ article.active {
   font-size: 13px;
   font-weight: 700;
   box-shadow: 0 6px 20px rgba(255, 219, 112, 0.22);
-  transition: transform var(--transition-fast), filter var(--transition-fast);
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.25s ease, filter 0.25s ease, background 0.3s ease;
+}
+
+.btn-resume::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -120%;
+  width: 60%;
+  height: 100%;
+  background: linear-gradient(120deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+  transform: skewX(-20deg);
+  transition: left 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+  pointer-events: none;
 }
 
 .btn-resume:hover {
   transform: translateY(-2px);
-  filter: brightness(1.06);
+  box-shadow: 0 10px 26px rgba(255, 219, 112, 0.35);
+  filter: brightness(1.05);
+}
+
+.btn-resume:hover::before {
+  left: 140%;
+}
+
+.btn-resume ion-icon {
+  font-size: 16px;
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.btn-resume:hover ion-icon {
+  transform: translateY(2px);
+}
+
+.btn-resume:active {
+  transform: translateY(0) scale(0.98);
+}
+
+.btn-resume.downloaded {
+  background: linear-gradient(135deg, #34d399 0%, #10b981 100%);
+  box-shadow: 0 8px 24px rgba(52, 211, 153, 0.35);
 }
 
 .timeline {
@@ -975,6 +1013,30 @@ article.active {
   align-items: center;
   gap: 14px;
   margin-bottom: 22px;
+}
+
+.timeline .icon-box {
+  transition: box-shadow 0.3s ease, border-color 0.3s ease, background 0.3s ease;
+}
+
+.timeline .icon-box.is-active {
+  border-color: var(--accent);
+  background: rgba(255, 219, 112, 0.16);
+  box-shadow:
+    0 0 0 3px rgba(255, 219, 112, 0.18),
+    0 0 18px rgba(255, 219, 112, 0.55);
+}
+
+.timeline .icon-box.is-active::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 2px;
+  height: 22px;
+  background: linear-gradient(180deg, var(--accent), rgba(255, 219, 112, 0.35));
+  pointer-events: none;
 }
 
 .timeline-list {
@@ -1016,13 +1078,12 @@ article.active {
   background: var(--accent);
   border: 3px solid var(--bg-surface);
   box-shadow: 0 0 0 2px rgba(255, 219, 112, 0.3);
-  transform: translate3d(0, var(--dot-y, 0px), 0) scale(var(--dot-scale, 1));
-  will-change: transform;
-  transition: box-shadow 0.25s ease;
+  transform: scale(1);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
 }
 
 .timeline-item.is-active::before {
-  --dot-scale: 1.22;
+  transform: scale(1.25);
   box-shadow:
     0 0 0 4px rgba(255, 219, 112, 0.22),
     0 0 14px rgba(255, 219, 112, 0.72);
